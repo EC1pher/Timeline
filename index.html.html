@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>The Emancipation Proclamation — Immersive Timeline</title>
+  <style>
+    :root{
+      --bg:#0b1020;
+      --text:#e9eefc;
+      --muted:#b9c4ea;
+      --line:rgba(233,238,252,.20);
+      --shadow: 0 18px 55px rgba(0,0,0,.38);
+      --radius: 22px;
+      --max: 1220px;
+
+      /* Phase accents */
+      --war:#7aa2ff;      /* 1861–62 */
+      --emanc:#7dffb2;    /* 1863 */
+      --legacy:#c4a7ff;   /* 1865 */
+
+      /* Active accent (updated by JS) */
+      --accent: var(--war);
+      --accentGlow: rgba(122,162,255,.26);
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    html{scroll-behavior:smooth;}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background:
+        radial-gradient(1200px 700px at 12% 12%, rgba(122,162,255,.22), transparent 55%),
+        radial-gradient(900px 520px at 88% 18%, rgba(125,255,178,.14), transparent 60%),
+        var(--bg);
+      color:var(--text);
+      line-height:1.6;
+      overflow-x:hidden;
+    }
+    a{color:var(--accent); text-decoration:none}
+    a:hover{text-decoration:underline}
+
+    /* Hero */
+    .hero{min-height: 90vh; display:grid; place-items:center; padding: clamp(26px, 5vw, 60px) 18px;}
+    .heroInner{
+      max-width: var(--max); width:100%;
+      border:1px solid var(--line);
+      background: linear-gradient(180deg, rgba(17,26,51,.78), rgba(11,16,32,.55));
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: clamp(18px, 3vw, 28px);
+      backdrop-filter: blur(10px);
+    }
+    .hero h1{
+      margin:0 0 8px;
+      font-size: clamp(28px, 4.8vw, 56px);
+      letter-spacing:-0.02em;
+      line-height:1.06;
+    }
+    .byline{
+      margin: 6px 0 14px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .hero p{
+      margin: 10px 0 0;
+      max-width: 78ch;
+      color: var(--muted);
+      font-size: clamp(14px, 1.7vw, 18px);
+    }
+    .down{ margin-top: 18px; display:flex; gap:10px; align-items:center; color: var(--muted); font-size: 13px; }
+    .down span{
+      display:inline-flex; width: 28px; height: 28px; border-radius: 999px;
+      border:1px solid var(--line); background: rgba(11,16,32,.35);
+      align-items:center; justify-content:center; animation: bob 1.6s ease-in-out infinite;
+    }
+    @keyframes bob{ 0%,100%{ transform: translateY(0)} 50%{ transform: translateY(4px)} }
+
+    /* Mini legend */
+    .legend{
+      margin-top: 14px;
+      border:1px solid var(--line);
+      background: rgba(11,16,32,.28);
+      border-radius: 16px;
+      padding: 12px;
+      max-width: 78ch;
+    }
+    .legendTitle{ font-size: 12px; color: var(--muted); letter-spacing: .3px; margin-bottom: 8px; }
+    .legendItems{ display:grid; gap: 8px; }
+    .legendItem{ display:flex; gap:10px; align-items:flex-start; color: rgba(233,238,252,.92); font-size: 13px; line-height: 1.35; }
+    .swatch{ width: 12px; height: 12px; border-radius: 999px; margin-top: 3px; border:1px solid rgba(233,238,252,.35); flex: 0 0 auto; }
+    .swatch.war{ background: var(--war); box-shadow: 0 0 0 4px rgba(122,162,255,.16); }
+    .swatch.emanc{ background: var(--emanc); box-shadow: 0 0 0 4px rgba(125,255,178,.14); }
+    .swatch.legacy{ background: var(--legacy); box-shadow: 0 0 0 4px rgba(196,167,255,.14); }
+
+    /* Main layout */
+    .stage{ max-width: var(--max); margin: 0 auto; padding: 0 18px 70px; }
+    .layout{ display:grid; grid-template-columns: 340px 1fr; gap: 18px; align-items:start; }
+    @media (max-width: 1040px){ .layout{grid-template-columns: 1fr;} }
+
+    /* Right column: pinned media + story side-by-side */
+    .rightGrid{ display:grid; grid-template-columns: minmax(320px, 440px) 1fr; gap: 18px; align-items:start; }
+    @media (max-width: 1040px){ .rightGrid{ grid-template-columns: 1fr; } }
+
+    /* Sidebar */
+    .side{
+      position: sticky; top: 14px; align-self:start;
+      border:1px solid var(--line); border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(17,26,51,.80), rgba(11,16,32,.55));
+      box-shadow: var(--shadow); padding: 14px; backdrop-filter: blur(10px);
+    }
+    @media (max-width: 1040px){ .side{position:relative; top:auto;} }
+    .sideTop{ padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+    .bigDate{ margin:0; font-size: 30px; letter-spacing:-0.02em; line-height:1; }
+    .bigTitle{ margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height:1.35; }
+
+    /* Progress */
+    .progressWrap{ margin-top: 12px; }
+    .progressBar{
+      height: 9px; border-radius: 999px;
+      border:1px solid var(--line);
+      background: rgba(11,16,32,.35);
+      overflow:hidden;
+      box-shadow: inset 0 0 0 1px rgba(0,0,0,.12);
+    }
+    .progressFill{
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--war), var(--emanc), var(--legacy));
+      border-radius: 999px;
+      transition: width .25s ease;
+    }
+
+    /* Clickable dots + tooltip */
+    .dots{ margin-top: 12px; display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    .dot{
+      width: 12px; height: 12px; border-radius: 999px;
+      border:1px solid rgba(233,238,252,.45);
+      background: rgba(11,16,32,.40);
+      box-shadow: 0 0 0 4px rgba(122,162,255,.10);
+      opacity: .65;
+      cursor: pointer;
+      padding: 0;
+      appearance: none;
+      -webkit-appearance: none;
+      transition: transform .15s ease, opacity .15s ease, background .15s ease, box-shadow .15s ease;
+      position: relative;
+    }
+    .dot:hover{ opacity: .9; }
+    .dot:focus-visible{
+      outline: 2px solid color-mix(in srgb, var(--accent) 70%, #ffffff);
+      outline-offset: 3px;
+    }
+    .dot.active{
+      opacity: 1;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px var(--accentGlow), 0 0 18px rgba(0,0,0,.15);
+      transform: scale(1.15);
+    }
+    .dot::after{
+      content: attr(data-tip);
+      position: absolute;
+      left: 50%;
+      top: -10px;
+      transform: translate(-50%, -100%);
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      background: rgba(11,16,32,.95);
+      color: var(--text);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-size: 11px;
+      box-shadow: var(--shadow);
+      transition: opacity .15s ease, transform .15s ease;
+      z-index: 50;
+      max-width: 280px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .dot:hover::after,
+    .dot:focus-visible::after{
+      opacity: 1;
+      transform: translate(-50%, -120%);
+    }
+
+    .search{
+      margin-top: 12px; display:flex; gap:10px; align-items:center;
+      padding: 10px 12px; border:1px solid var(--line);
+      border-radius: 14px; background: rgba(11,16,32,.40);
+    }
+    .search input{ width:100%; border:0; outline:0; background:transparent; color:var(--text); font-size: 14px; }
+
+    .nav{ margin-top: 12px; display:flex; flex-direction:column; gap:8px; max-height: 40vh; overflow:auto; padding-right: 6px; }
+    .nav a{
+      text-decoration:none; border:1px solid var(--line); background: rgba(11,16,32,.35);
+      border-radius: 14px; padding: 10px 12px; color: var(--text);
+      transition: transform .12s ease, border-color .12s ease;
+      display:flex; gap:10px; align-items:flex-start;
+    }
+    .nav a:hover{ transform: translateY(-1px); border-color: rgba(122,162,255,.6); }
+    .nav .nDate{ color: var(--muted); font-size: 12px; min-width: 90px; }
+    .nav .nTitle{ font-size: 13px; line-height: 1.25; }
+
+    .sideLinks{ margin-top: 14px; padding-top: 12px; border-top:1px solid var(--line); color: var(--muted); font-size: 13px; line-height:1.55; }
+
+    /* Pinned media */
+    .mediaPane{
+      position: sticky; top: 14px;
+      border:1px solid var(--line); border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(17,26,51,.78), rgba(11,16,32,.55));
+      box-shadow: var(--shadow); overflow:hidden; backdrop-filter: blur(10px);
+    }
+    @media (max-width: 1040px){ .mediaPane{position:relative; top:auto;} }
+
+    .media{ aspect-ratio: 16/10; background: rgba(255,255,255,.03); overflow:hidden; }
+    .media img{
+      width:100%; height:120%; object-fit:cover; display:block;
+      transform: translateY(-10%);
+      will-change: transform, opacity;
+      transition: opacity .35s ease;
+      filter: saturate(1.18) contrast(1.06);
+    }
+    .media img.fade{opacity: .15}
+    .mediaMeta{ padding: 12px 14px; border-top:1px solid var(--line); }
+    .mediaMeta h2{margin:0; font-size: 16px; line-height:1.25}
+    .mediaMeta .cap{margin: 8px 0 0; color: var(--muted); font-size: 12px; line-height:1.45}
+    .mediaLinks{ padding: 12px 14px 14px; border-top:1px solid var(--line); background: rgba(11,16,32,.30); }
+    .mediaLinks h3{margin:0 0 8px; font-size: 13px; color: var(--muted); letter-spacing:.2px}
+    .mediaLinks ul{margin:0; padding-left: 18px; color: var(--muted)}
+    .mediaLinks li{margin: 7px 0}
+
+    /* Steps */
+    .story{ padding: 0; }
+    .step{
+      border:1px solid var(--line);
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, rgba(17,26,51,.78), rgba(11,16,32,.55));
+      box-shadow: var(--shadow);
+      padding: 18px;
+      margin-bottom: 18px;
+      backdrop-filter: blur(10px);
+      min-height: 72vh;
+      display:flex; flex-direction:column; justify-content:center; gap: 12px;
+      opacity: .72;
+      transform: translateY(10px);
+      transition: opacity .35s ease, transform .35s ease, border-color .25s ease;
+      scroll-margin-top: 16px;
+      position: relative;
+    }
+    .step::before{
+      content:"";
+      position:absolute; left:0; top:0; bottom:0;
+      width: 6px;
+      background: var(--accent);
+      opacity: .9;
+      border-top-left-radius: var(--radius);
+      border-bottom-left-radius: var(--radius);
+    }
+    .step.active{
+      opacity: 1;
+      transform: none;
+      border-color: color-mix(in srgb, var(--accent) 55%, rgba(233,238,252,.20));
+    }
+    .kicker{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; color: var(--muted); font-size: 13px; }
+    .pill{
+      border:1px solid var(--line);
+      background: rgba(11,16,32,.35);
+      border-radius: 999px;
+      padding: 6px 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .pill b{ color: var(--accent); font-weight: 600; }
+
+    .step h3{ margin: 0; font-size: clamp(22px, 2.5vw, 34px); letter-spacing:-0.015em; line-height:1.12; }
+    .step p{ margin: 0; color: rgba(233,238,252,.92); max-width: 78ch; }
+
+    .why{
+      margin-top: 6px;
+      padding: 12px;
+      border-radius: 14px;
+      background: color-mix(in srgb, var(--accent) 10%, rgba(11,16,32,.35));
+      border:1px solid color-mix(in srgb, var(--accent) 22%, rgba(233,238,252,.20));
+      color: rgba(233,238,252,.95);
+    }
+    .btnRow{display:flex; gap:10px; flex-wrap:wrap; margin-top: 8px}
+    .btn{
+      cursor:pointer; border: 1px solid var(--line); background: rgba(11,16,32,.35);
+      color: var(--text); padding: 9px 12px; border-radius: 12px; font-size: 13px;
+      transition: transform .12s ease, border-color .12s ease;
+      text-decoration:none; display:inline-flex; align-items:center; gap:8px;
+    }
+    .btn:hover{ transform: translateY(-1px); border-color: color-mix(in srgb, var(--accent) 55%, rgba(233,238,252,.20)); }
+
+    /* Credits: smaller metadata feel */
+    #credits p{ font-size: 13px; color: var(--muted); }
+    #credits h3{ color: var(--text); }
+
+    @media (prefers-reduced-motion: reduce){
+      html{scroll-behavior:auto}
+      .step{transform:none; opacity:1}
+      .media img{transition:none}
+    }
+  </style>
+</head>
+
+<body>
+  <section class="hero" id="top">
+    <div class="heroInner">
+      <h1>The Emancipation Proclamation — Immersive Timeline</h1>
+      
+
+      <p>
+        Explore a scrollytelling timeline that traces how the Civil War led to the Emancipation Proclamation and its lasting impact.
+        Scroll to move through key moments, images, and primary-source links. You can also <b>click the progress dots</b> to jump directly to any section.
+      </p>
+
+      <div class="legend" aria-label="Color legend">
+        <div class="legendTitle">Color key</div>
+        <div class="legendItems">
+          <div class="legendItem"><span class="swatch war" aria-hidden="true"></span><span><b>War (1861–1862)</b> — Union preservation &amp; military context</span></div>
+          <div class="legendItem"><span class="swatch emanc" aria-hidden="true"></span><span><b>Emancipation (1863)</b> — Proclamation &amp; transformation</span></div>
+          <div class="legendItem"><span class="swatch legacy" aria-hidden="true"></span><span><b>Legacy (1865)</b> — Constitutional abolition</span></div>
+        </div>
+      </div>
+
+      <div class="down"><span>↓</span> Scroll to begin</div>
+    </div>
+  </section>
+
+  <main class="stage">
+    <div class="layout">
+
+      <aside class="side" aria-label="Navigation">
+        <div class="sideTop">
+          <p class="bigDate" id="railDate">Apr 1861</p>
+          <p class="bigTitle" id="railTitle">War begins; Union aim is preservation</p>
+        </div>
+
+        <div class="progressWrap" aria-label="Progress">
+          <div class="progressBar"><div class="progressFill" id="progressFill"></div></div>
+          <div class="dots" id="dots" aria-label="Progress dots (click to jump)"></div>
+        </div>
+
+        <div class="search" title="Filter chapters">
+          <span style="color:var(--muted); font-size:13px">🔎</span>
+          <input id="q" type="search" placeholder="Filter (Antietam, USCT, 1862…)" aria-label="Filter chapters" />
+        </div>
+
+        <nav class="nav" id="nav" aria-label="Chapter navigation"></nav>
+
+        <div class="sideLinks">
+          <b>Core resources</b><br/>
+          <a href="https://www.archives.gov/exhibits/featured-documents/emancipation-proclamation" target="_blank" rel="noopener">National Archives — Featured Document</a><br/>
+          <a href="https://www.loc.gov/" target="_blank" rel="noopener">Library of Congress</a><br/>
+          <a href="https://docsouth.unc.edu/" target="_blank" rel="noopener">DocSouth</a><br/>
+          <a href="https://www.nps.gov/index.htm" target="_blank" rel="noopener">NPS</a><br/>
+          <a href="https://doi.org/10.2307/3134305" target="_blank" rel="noopener">McPherson (JSTOR DOI)</a>
+        </div>
+      </aside>
+
+      <section class="rightGrid">
+        <aside class="mediaPane" aria-label="Pinned media and sources">
+          <div class="media">
+            <img id="mediaImg"
+              src="https://cdn.loc.gov/service/pnp/ppmsca/19200/19208v.jpg"
+              alt="Abraham Lincoln portrait (Library of Congress)" />
+          </div>
+          <div class="mediaMeta">
+            <h2 id="mediaHeading">War begins; Lincoln’s public priority is preserving the Union</h2>
+            <p class="cap" id="mediaCaption">Library of Congress, Prints &amp; Photographs: Abraham Lincoln (Gardner), 1863.</p>
+          </div>
+          <div class="mediaLinks">
+            <h3>Sources &amp; links</h3>
+            <ul id="mediaLinks"></ul>
+          </div>
+        </aside>
+
+        <section class="story" id="story" aria-label="Story steps">
+
+          <article class="step" id="s1861" data-phase="war"
+            data-date="Apr 1861" data-title="War begins; Union aim is preservation"
+            data-heading="War begins; Lincoln’s public priority is preserving the Union"
+            data-caption="Library of Congress, Prints & Photographs: Abraham Lincoln (Gardner), 1863."
+            data-img="https://cdn.loc.gov/service/pnp/ppmsca/19200/19208v.jpg"
+            data-alt="Abraham Lincoln portrait (Library of Congress)"
+            data-links='[{"label":"McPherson (JSTOR DOI)","url":"https://doi.org/10.2307/3134305"},{"label":"NPS — Civil War resources","url":"https://www.nps.gov/index.htm"},{"label":"Library of Congress","url":"https://www.loc.gov/"}]'
+            data-search="1861 war begins union preserve fort sumter context">
+
+            <div class="kicker"><span class="pill"><b>War</b> phase</span><span class="pill">Context</span></div>
+            <h3>War begins; Lincoln frames the conflict as a fight to preserve the Union</h3>
+            <p>In the opening phase of the war, Lincoln publicly prioritizes restoring the Union. Border State loyalty shapes how quickly federal policy can move directly against slavery.</p>
+            <div class="why"><strong>Why it matters:</strong> This is the baseline: emancipation becomes central later, when military and political conditions change.</div>
+            <div class="btnRow"><a class="btn" href="#s1862">Next →</a></div>
+          </article>
+
+          <article class="step" id="s1862" data-phase="war"
+            data-date="1861–1862" data-title="Contraband camps + self-emancipation"
+            data-heading="Self-emancipation forces policy: contraband camps"
+            data-caption="Library of Congress: Contraband camp — Harper’s Ferry, Virginia (1862)."
+            data-img="https://cdn.loc.gov/service/pnp/stereo/1s00000/1s04000/1s04300/1s04358v.jpg"
+            data-alt="Contraband camp - Harper's Ferry, Va. (1862)"
+            data-links='[{"label":"DocSouth (portal)","url":"https://docsouth.unc.edu/"},{"label":"LOC catalog record — Contraband camp image","url":"https://www.loc.gov/pictures/item/2015647582/"},{"label":"NPS","url":"https://www.nps.gov/index.htm"}]'
+            data-search="contraband camps self emancipation 1862 union lines enslaved people policy">
+
+            <div class="kicker"><span class="pill"><b>War</b> phase</span><span class="pill">Policy pressure</span></div>
+            <h3>Self-emancipation pushes the war toward emancipation</h3>
+            <p>Enslaved people fleeing to Union lines force commanders and officials to respond. These choices reshape logistics and make slavery an unavoidable wartime policy problem.</p>
+            <div class="why"><strong>Why it matters:</strong> Emancipation isn’t only a “top-down” choice—enslaved people’s actions help create the conditions for the proclamation.</div>
+            <div class="btnRow"><a class="btn" href="#santietam">Next →</a></div>
+          </article>
+
+          <article class="step" id="santietam" data-phase="war"
+            data-date="Sep 1862" data-title="Antietam opens political space"
+            data-heading="Antietam: a military moment that enables a political move"
+            data-caption="Library of Congress (Alexander Gardner): Burying the dead on the battlefield of Antietam (1862)."
+            data-img="https://cdn.loc.gov/service/pnp/ds/05100/05180v.jpg"
+            data-alt="Burying the dead on the battlefield of Antietam (1862)"
+            data-links='[{"label":"NPS — Antietam photos + context","url":"https://www.nps.gov/anti/learn/photosmultimedia/gardnerphotos.htm"},{"label":"LOC catalog record — Antietam image","url":"https://www.loc.gov/pictures/item/2014646932/"},{"label":"McPherson (JSTOR DOI)","url":"https://doi.org/10.2307/3134305"}]'
+            data-search="antietam september 1862 timing preliminary proclamation military necessity">
+
+            <div class="kicker"><span class="pill"><b>War</b> phase</span><span class="pill">Turning point</span></div>
+            <h3>Antietam: timing matters</h3>
+            <p>Lincoln waits for a battlefield moment before announcing emancipation. Antietam provides political space to make a bold policy shift without appearing desperate.</p>
+            <div class="why"><strong>Why it matters:</strong> If emancipation is a war measure, its timing reflects military context—supporting the “military necessity” interpretation.</div>
+            <div class="btnRow"><a class="btn" href="#sprelim">Next →</a></div>
+          </article>
+
+          <article class="step" id="sprelim" data-phase="war"
+            data-date="Sep 22, 1862" data-title="Preliminary Proclamation"
+            data-heading="Preliminary Emancipation Proclamation: the 100-day ultimatum"
+            data-caption="National Archives: Emancipation Proclamation (image via Milestone Documents)."
+            data-img="https://www.archives.gov/files/milestone-documents/images/doc-034-big.jpg"
+            data-alt="Emancipation Proclamation document image (National Archives)"
+            data-links='[{"label":"National Archives — Milestone Documents overview","url":"https://www.archives.gov/milestone-documents/emancipation-proclamation"},{"label":"National Archives — transcript","url":"https://www.archives.gov/exhibits/featured-documents/emancipation-proclamation/transcript.html"}]'
+            data-search="preliminary emancipation proclamation september 22 1862 ultimatum">
+
+            <div class="kicker"><span class="pill"><b>War</b> phase</span><span class="pill">Ultimatum</span></div>
+            <h3>Preliminary proclamation: the 100-day ultimatum</h3>
+            <p>Lincoln declares that if rebellion continues, emancipation will follow in rebellious areas on January 1, 1863—explicitly tying emancipation to suppressing rebellion.</p>
+            <div class="why"><strong>Why it matters:</strong> The policy is justified through wartime powers, blending moral goals with strategic logic.</div>
+            <div class="btnRow"><a class="btn" href="#sjan1863">Next →</a></div>
+          </article>
+
+          <article class="step" id="sjan1863" data-phase="emanc"
+            data-date="Jan 1, 1863" data-title="Proclamation takes effect"
+            data-heading="The Emancipation Proclamation takes effect"
+            data-caption="National Archives (Milestone Documents): Emancipation Proclamation image."
+            data-img="https://www.archives.gov/files/milestone-documents/images/doc-034-big.jpg"
+            data-alt="Emancipation Proclamation (National Archives image)"
+            data-links='[{"label":"National Archives — featured document page","url":"https://www.archives.gov/exhibits/featured-documents/emancipation-proclamation"},{"label":"National Archives — transcript","url":"https://www.archives.gov/exhibits/featured-documents/emancipation-proclamation/transcript.html"},{"label":"McPherson (JSTOR DOI)","url":"https://doi.org/10.2307/3134305"}]'
+            data-search="january 1 1863 emancipation proclamation featured document primary source">
+
+            <div class="kicker"><span class="pill"><b>Emancipation</b> phase</span><span class="pill">Primary source</span></div>
+            <h3>The proclamation takes effect</h3>
+            <p>The final proclamation declares freedom for enslaved people in areas “in rebellion” and authorizes Black enlistment—reshaping strategy, diplomacy, and the war’s meaning.</p>
+            <div class="why"><strong>Why it matters:</strong> It is both limited and transformative: a wartime measure that changes aims, manpower, and legitimacy.</div>
+            <div class="btnRow"><a class="btn" href="#susct">Next →</a></div>
+          </article>
+
+          <article class="step" id="susct" data-phase="emanc"
+            data-date="1863–1865" data-title="USCT + Union victory"
+            data-heading="Black enlistment: the liberated become liberators"
+            data-caption="Library of Congress (Civil War Photograph Collection)."
+            data-img="https://cdn.loc.gov/service/pnp/stereo/1s00000/1s02000/1s02700/1s02760v.jpg"
+            data-alt="Civil War era photograph (Library of Congress)"
+            data-links='[{"label":"DocsTeach — “To Colored Men!” broadside","url":"https://docsteach.org/document/to-colored-men/"},{"label":"NPS","url":"https://www.nps.gov/index.htm"},{"label":"DocSouth","url":"https://docsouth.unc.edu/"}]'
+            data-search="usct black soldiers enlistment 1863 1864 1865">
+
+            <div class="kicker"><span class="pill"><b>Emancipation</b> phase</span><span class="pill">Soldiers</span></div>
+            <h3>Black enlistment helps secure Union victory</h3>
+            <p>African American enlistment strengthens Union manpower and ties victory to emancipation’s success. Service also intensifies debates about citizenship and equality.</p>
+            <div class="why"><strong>Why it matters:</strong> This connects emancipation to military outcomes—supporting the argument it was central to winning the war.</div>
+            <div class="btnRow"><a class="btn" href="#s13a">Next →</a></div>
+          </article>
+
+          <article class="step" id="s13a" data-phase="legacy"
+            data-date="1865" data-title="13th Amendment"
+            data-heading="The Thirteenth Amendment makes abolition permanent"
+            data-caption="National Archives (Milestone Documents): 13th Amendment joint resolution image."
+            data-img="https://www.archives.gov/files/milestone-documents/images/doc-040-big.jpg"
+            data-alt="13th Amendment joint resolution (National Archives image)"
+            data-links='[{"label":"National Archives — 13th Amendment","url":"https://www.archives.gov/milestone-documents/13th-amendment"},{"label":"Library of Congress","url":"https://www.loc.gov/"}]'
+            data-search="13th amendment 1865 abolition slavery reconstruction">
+
+            <div class="kicker"><span class="pill"><b>Legacy</b> phase</span><span class="pill">Law</span></div>
+            <h3>The Thirteenth Amendment locks emancipation into the Constitution</h3>
+            <p>The proclamation’s wartime scope and limits make the Thirteenth Amendment the permanent, nationwide legal end of slavery—anchoring Reconstruction debates.</p>
+            <div class="why"><strong>Why it matters:</strong> Emancipation moves from executive war power to permanent constitutional change.</div>
+            <div class="btnRow"><a class="btn" href="#credits">Next →</a></div>
+          </article>
+
+          <article class="step" id="credits" data-phase="legacy"
+            data-date="Credits" data-title="About this project"
+            data-heading="About This Project"
+            data-caption=""
+            data-img="https://cdn.loc.gov/service/pnp/ppmsca/19200/19208v.jpg"
+            data-alt="Abraham Lincoln portrait (Library of Congress)"
+            data-links='[]'
+            data-search="credits about project eli salaz his-330 professor price">
+
+            <h3>About This Project</h3>
+            <p>
+              This interactive timeline was created to examine the origins, implementation, and consequences of the Emancipation Proclamation during the American Civil War.
+            </p>
+            <p>
+              <strong>Prepared by:</strong> Eli Salaz<br/>
+              HIS-330<br/>
+              Professor Price<br/>
+              December 19, 2025
+            </p>
+            
+            <div class="btnRow"><a class="btn" href="#top">Back to top ↑</a></div>
+          </article>
+
+        </section>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    const steps = [...document.querySelectorAll('.step')];
+    const nav = document.getElementById('nav');
+    const q = document.getElementById('q');
+
+    const railDate = document.getElementById('railDate');
+    const railTitle = document.getElementById('railTitle');
+
+    const mediaImg = document.getElementById('mediaImg');
+    const mediaHeading = document.getElementById('mediaHeading');
+    const mediaCaption = document.getElementById('mediaCaption');
+    const mediaLinks = document.getElementById('mediaLinks');
+
+    const progressFill = document.getElementById('progressFill');
+    const dotsWrap = document.getElementById('dots');
+
+    const PHASE = {
+      war:    { accent: 'var(--war)',    glow: 'rgba(122,162,255,.26)' },
+      emanc:  { accent: 'var(--emanc)',  glow: 'rgba(125,255,178,.26)' },
+      legacy: { accent: 'var(--legacy)', glow: 'rgba(196,167,255,.26)' }
+    };
+
+    function escapeHtml(str){
+      return String(str)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    function setPhase(phaseKey){
+      const p = PHASE[phaseKey] || PHASE.war;
+      document.documentElement.style.setProperty('--accent', p.accent);
+      document.documentElement.style.setProperty('--accentGlow', p.glow);
+    }
+
+    function setPinnedFromStep(step){
+      if(!step) return;
+
+      setPhase(step.dataset.phase || 'war');
+
+      railDate.textContent = step.dataset.date || '';
+      railTitle.textContent = step.dataset.title || '';
+
+      mediaImg.classList.add('fade');
+
+      const nextSrc = step.dataset.img;
+      const nextAlt = step.dataset.alt || '';
+      const nextHeading = step.dataset.heading || step.dataset.title || '';
+      const nextCaption = step.dataset.caption || '';
+
+      let links = [];
+      try{ links = JSON.parse(step.dataset.links || '[]'); }catch(e){ links = []; }
+
+      setTimeout(() => {
+        if(nextSrc) mediaImg.src = nextSrc;
+        mediaImg.alt = nextAlt;
+        mediaHeading.textContent = nextHeading;
+        mediaCaption.textContent = nextCaption;
+
+        mediaLinks.innerHTML = '';
+        links.forEach(l => {
+          const li = document.createElement('li');
+          const a = document.createElement('a');
+          a.href = l.url;
+          a.target = '_blank';
+          a.rel = 'noopener';
+          a.textContent = l.label;
+          li.appendChild(a);
+          mediaLinks.appendChild(li);
+        });
+
+        requestAnimationFrame(() => mediaImg.classList.remove('fade'));
+      }, 140);
+    }
+
+    function buildDots(visibleSteps){
+      dotsWrap.innerHTML = '';
+      visibleSteps.forEach((step, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'dot';
+
+        const label = `${step.dataset.date || ''} — ${step.dataset.title || `Chapter ${i+1}`}`.trim();
+        btn.setAttribute('data-tip', label);
+        btn.setAttribute('aria-label', label || `Chapter ${i+1}`);
+        btn.title = label;
+
+        btn.addEventListener('click', () => {
+          step.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          if(step.id) history.replaceState(null, '', `#${step.id}`);
+        });
+
+        dotsWrap.appendChild(btn);
+      });
+    }
+
+    function setActiveDot(index){
+      const dots = [...dotsWrap.querySelectorAll('.dot')];
+      dots.forEach((d,i)=> {
+        const isActive = i === index;
+        d.classList.toggle('active', isActive);
+        d.setAttribute('aria-current', isActive ? 'step' : 'false');
+      });
+    }
+
+    function buildNav(){
+      const term = (q.value || '').toLowerCase().trim();
+      nav.innerHTML = '';
+
+      const visible = steps.filter(s => {
+        const hay = (s.dataset.search + ' ' + s.dataset.date + ' ' + s.dataset.title).toLowerCase();
+        return !term || hay.includes(term);
+      });
+
+      steps.forEach(s => {
+        const hay = (s.dataset.search + ' ' + s.dataset.date + ' ' + s.dataset.title).toLowerCase();
+        s.style.display = (!term || hay.includes(term)) ? '' : 'none';
+      });
+
+      visible.forEach(s => {
+        const a = document.createElement('a');
+        a.href = '#' + s.id;
+        a.innerHTML = `<span class="nDate">${escapeHtml(s.dataset.date)}</span><span class="nTitle">${escapeHtml(s.dataset.title)}</span>`;
+        nav.appendChild(a);
+      });
+
+      if(visible.length === 0){
+        const d = document.createElement('div');
+        d.style.color = 'var(--muted)';
+        d.style.fontSize = '13px';
+        d.style.padding = '10px 6px';
+        d.textContent = 'No chapters match your filter.';
+        nav.appendChild(d);
+      }
+
+      buildDots(visible);
+      return visible;
+    }
+
+    let visibleSteps = buildNav();
+    function visibleIndexOf(step){ return visibleSteps.findIndex(s => s === step); }
+
+    const io = new IntersectionObserver((entries)=>{
+      const inView = entries
+        .filter(e => e.isIntersecting)
+        .sort((a,b)=> (b.intersectionRatio - a.intersectionRatio));
+
+      if(inView[0]){
+        const el = inView[0].target;
+        steps.forEach(s => s.classList.toggle('active', s === el));
+
+        setPinnedFromStep(el);
+
+        const idx = Math.max(0, visibleIndexOf(el));
+        const total = Math.max(1, visibleSteps.length);
+        const pct = total === 1 ? 100 : (idx / (total - 1)) * 100;
+
+        progressFill.style.width = pct.toFixed(1) + '%';
+        setActiveDot(idx);
+      }
+    }, { threshold: [0.35, 0.55, 0.75] });
+
+    steps.forEach(s => io.observe(s));
+
+    // Parallax drift
+    let ticking = false;
+    function onScroll(){
+      if(ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        const active = document.querySelector('.step.active');
+        if(active){
+          const r = active.getBoundingClientRect();
+          const vh = Math.max(1, window.innerHeight);
+          const prog = Math.min(1, Math.max(0, (vh*0.6 - r.top) / (r.height + vh*0.2)));
+          const y = (-12) + ((-2) - (-12)) * prog;
+          mediaImg.style.transform = `translateY(${y}%)`;
+        }
+        ticking = false;
+      });
+    }
+    window.addEventListener('scroll', onScroll, {passive:true});
+
+    q.addEventListener('input', () => {
+      visibleSteps = buildNav();
+      const first = visibleSteps[0] || steps[0];
+      setPinnedFromStep(first);
+      setActiveDot(0);
+      progressFill.style.width = '0%';
+    });
+
+    // init
+    setPinnedFromStep(steps[0]);
+    steps[0]?.classList.add('active');
+    setActiveDot(0);
+    progressFill.style.width = '0%';
+    onScroll();
+  </script>
+</body>
+</html>
